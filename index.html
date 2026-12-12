@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITAHA AI BUILDER — Created by Taha Mujtaba</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#050814',
+            surface: '#0B1121',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #050814;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+    /* Animated mesh background */
+    .mesh-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.15), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.14), transparent 45%);
+    }
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 80%);
+    }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-hover {
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-hover:hover {
+      background: rgba(20, 30, 56, 0.8);
+      border-color: rgba(129, 140, 248, 0.45);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 45px -15px rgba(99, 102, 241, 0.35);
+    }
+
+    .glow-btn {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+      background-size: 200% 200%;
+      animation: gradientShift 5s ease infinite;
+      box-shadow: 0 10px 35px -8px rgba(99, 102, 241, 0.6);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glow-btn:hover {
+      transform: translateY(-2px) scale(1.015);
+      box-shadow: 0 16px 42px -6px rgba(139, 92, 246, 0.75);
+    }
+    .glow-btn:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Typing dots */
+    .dot-flashing span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #94a3b8;
+      margin: 0 2px;
+      animation: dotPulse 1.2s infinite ease-in-out;
+    }
+    .dot-flashing span:nth-child(2) { animation-delay: 0.2s; }
+    .dot-flashing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    /* Prose formatting inside chat */
+    .chat-prose pre {
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1rem;
+      overflow-x: auto;
+      margin: 0.5rem 0;
+      font-size: 0.85rem;
+    }
+    .chat-prose code {
+      background: rgba(99, 102, 241, 0.18);
+      padding: 0.12rem 0.35rem;
+      border-radius: 0.35rem;
+      font-size: 0.86em;
+    }
+    .chat-prose pre code {
+      background: transparent;
+      padding: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="mesh-bg"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl glass border border-indigo-400/30 text-sm font-medium text-slate-100 shadow-2xl">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastText">Copied!</span>
+  </div>
+
+  <!-- Optional API Key Settings Modal (for Pollinations if needed) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 border border-white/10 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base text-white">Pollinations API Settings</h3>
+            <p class="text-xs text-slate-400">Optional key for higher rate limits</p>
+          </div>
+        </div>
+        <button id="closeSettingsBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        Chat and Image generators use Pollinations AI by default. If you have a Pollinations API key (<code class="text-indigo-300">pk_</code> or <code class="text-indigo-300">sk_</code>), paste it below to authenticate requests via <span class="text-indigo-300">gen.pollinations.ai</span>.
+      </p>
+      <input id="apiKeyInput" type="password" placeholder="Optional: pk_... or sk_..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button id="clearApiKeyBtn" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">Clear Key</button>
+        <button id="saveApiKeyBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 1: ITAHA AI BUILDER (HOME / SELECT / CONFIGURE)
+       ========================================================= -->
+  <div id="builderShell" class="relative z-10 min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="w-full border-b border-white/5 bg-obsidian/60 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <button id="brandHomeBtn" class="flex items-center gap-2.5 group text-left">
+          <div class="w-9 h-9 rounded-xl glow-btn flex items-center justify-center shadow-lg">
+            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="font-display font-bold text-base sm:text-lg tracking-tight text-white leading-none">ITAHA AI BUILDER</div>
+            <div class="text-[10px] uppercase tracking-[0.18em] text-indigo-300/80 font-medium mt-0.5">Next-Gen Studio</div>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="https://itaha.duckdns.org" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass border border-indigo-400/25 hover:border-indigo-400/60 hover:bg-indigo-500/15 text-xs font-semibold text-indigo-200 transition group">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="hidden sm:inline text-slate-400 font-normal">CREATED BY</span>
+            <span class="text-white group-hover:text-indigo-200">TAHA MUJTABA</span>
+            <i data-lucide="external-link" class="w-3 h-3 text-indigo-400"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Builder Content -->
+    <main class="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+
+      <!-- STEP A: HERO LANDING -->
+      <section id="stepLanding" class="animate-in text-center max-w-3xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass border border-indigo-400/20 text-xs font-medium text-indigo-300 mb-6">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span>Zero-Code Instant AI Deployment</span>
+        </div>
+
+        <h1 class="font-display font-bold text-4xl sm:text-6xl tracking-tight text-white leading-[1.08] mb-5">
+          Build &amp; Publish Your Own
+          <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">Custom AI</span>
+          in Seconds
+        </h1>
+
+        <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-8">
+          Welcome to <strong class="text-white">ITAHA AI BUILDER</strong>. Launch your own Chat Generator AI (<span class="text-indigo-300">ITAHA V1</span>), Image Generator AI, or Wikipedia Search Engine with a custom live URL.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+          <button id="createYourOwnAiBtn" class="glow-btn w-full sm:w-auto px-8 py-4 rounded-2xl font-display font-bold text-base sm:text-lg text-white flex items-center justify-center gap-3 cursor-pointer">
+            <i data-lucide="wand-2" class="w-5 h-5"></i>
+            <span>CREATE YOUR OWN AI</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+
+          <a href="https://itaha.duckdns.org" target="_blank" rel="noopener noreferrer"
+             class="w-full sm:w-auto px-6 py-4 rounded-2xl glass border border-white/10 hover:border-indigo-400/40 font-medium text-sm text-slate-200 flex items-center justify-center gap-2 transition">
+            <span>Visit</span>
+            <span class="font-semibold text-indigo-300">TAHA MUJTABA</span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+          </a>
+        </div>
+
+        <!-- Feature Pills -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-10">
+          <div class="glass rounded-2xl p-4 border border-white/5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-400/20 flex items-center justify-center shrink-0">
+              <i data-lucide="message-square" class="w-5 h-5 text-indigo-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">ITAHA V1 Chat</div>
+              <div class="text-xs text-slate-400">Powered by text.pollinations.ai</div>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-4 border border-white/5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/20 flex items-center justify-center shrink-0">
+              <i data-lucide="image" class="w-5 h-5 text-purple-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Image Studio</div>
+              <div class="text-xs text-slate-400">Powered by image.pollinations.ai</div>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-4 border border-white/5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/20 flex items-center justify-center shrink-0">
+              <i data-lucide="globe" class="w-5 h-5 text-cyan-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Search Engine</div>
+              <div class="text-xs text-slate-400">Powered by Wikipedia API</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Previously Published AIs in Session -->
+        <div id="publishedHistorySection" class="hidden text-left">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display font-semibold text-sm uppercase tracking-wider text-slate-400">Your Published AIs</h2>
+            <button id="clearHistoryBtn" class="text-xs text-slate-500 hover:text-rose-400 transition">Clear all</button>
+          </div>
+          <div id="publishedHistoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- STEP B: CHOOSE AI TYPE -->
+      <section id="stepChooseType" class="hidden animate-in max-w-5xl mx-auto w-full">
+        <div class="flex items-center justify-between mb-8">
+          <button id="backToLandingBtn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass border border-white/10 hover:border-white/25 text-xs font-medium text-slate-200 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back</span>
+          </button>
+          <div class="text-xs font-medium text-indigo-300 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/20">
+            Step 1 of 2 — Select Engine
+          </div>
+        </div>
+
+        <div class="text-center mb-10">
+          <h2 class="font-display font-bold text-3xl sm:text-4xl text-white mb-2">Choose Your AI Type</h2>
+          <p class="text-slate-400 text-sm sm:text-base">Select what kind of AI you want to build and publish live.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Option 1: Chat Generator AI -->
+          <button data-ai-type="chat" class="ai-type-card glass glass-hover rounded-3xl p-6 text-left flex flex-col justify-between group cursor-pointer">
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center group-hover:scale-110 transition">
+                  <i data-lucide="bot" class="w-6 h-6 text-indigo-400"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                  ITAHA V1
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-2">CREATE CHAT GENERATOR AI</h3>
+              <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                Build an intelligent conversational assistant powered by <span class="text-indigo-300">text.pollinations.ai</span> with full-page modern chat UI.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-white/5 text-xs font-semibold text-indigo-300 group-hover:text-white transition">
+              <span>Select Chat AI</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+            </div>
+          </button>
+
+          <!-- Option 2: Image Generator AI -->
+          <button data-ai-type="image" class="ai-type-card glass glass-hover rounded-3xl p-6 text-left flex flex-col justify-between group cursor-pointer">
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center group-hover:scale-110 transition">
+                  <i data-lucide="sparkles" class="w-6 h-6 text-purple-400"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider bg-purple-500/20 text-purple-300 border border-purple-400/30">
+                  IMAGE STUDIO
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-2">CREATE IMAGE GENERATOR AI</h3>
+              <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                Launch a text-to-image art studio powered by <span class="text-purple-300">image.pollinations.ai</span> with aspect ratios, styles, and instant downloads.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-white/5 text-xs font-semibold text-purple-300 group-hover:text-white transition">
+              <span>Select Image AI</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+            </div>
+          </button>
+
+          <!-- Option 3: Search Engine -->
+          <button data-ai-type="search" class="ai-type-card glass glass-hover rounded-3xl p-6 text-left flex flex-col justify-between group cursor-pointer">
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center group-hover:scale-110 transition">
+                  <i data-lucide="search" class="w-6 h-6 text-cyan-400"></i>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                  WIKIPEDIA
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-2">CREATE SEARCH ENGINE</h3>
+              <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                Deploy a lightning-fast knowledge search engine powered by <span class="text-cyan-300">Wikipedia</span> with rich article cards and reader view.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-white/5 text-xs font-semibold text-cyan-300 group-hover:text-white transition">
+              <span>Select Search Engine</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP C: WRITE YOUR NAME & AI NAME -> PUBLISH -->
+      <section id="stepConfigure" class="hidden animate-in max-w-xl mx-auto w-full">
+        <div class="flex items-center justify-between mb-6">
+          <button id="backToChooseBtn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass border border-white/10 hover:border-white/25 text-xs font-medium text-slate-200 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Change AI Type</span>
+          </button>
+          <div class="text-xs font-medium text-indigo-300 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/20">
+            Step 2 of 2 — Name &amp; Publish
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-6 sm:p-8 border border-white/10 shadow-2xl">
+          <div class="flex items-center gap-3 mb-6">
+            <div id="configTypeIcon" class="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center">
+              <i data-lucide="bot" class="w-5 h-5 text-indigo-400"></i>
+            </div>
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Selected Engine</div>
+              <div id="configTypeLabel" class="font-display font-bold text-lg text-white">Chat Generator AI (ITAHA V1)</div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="userNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                Write Your Name
+              </label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="userNameInput" type="text" placeholder="e.g. Taha Mujtaba"
+                       class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="aiNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                AI Name
+              </label>
+              <div class="relative">
+                <i data-lucide="sparkles" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="aiNameInput" type="text" placeholder="e.g. ItahaNova"
+                       class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition" />
+              </div>
+            </div>
+
+            <!-- Live WebLive URL Preview -->
+            <div class="rounded-2xl bg-slate-950/70 border border-indigo-400/20 p-4">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  WebLive URL Preview
+                </span>
+                <span class="text-[11px] text-indigo-300">Auto-generated</span>
+              </div>
+              <div id="liveUrlPreview" class="font-mono text-sm sm:text-base text-cyan-300 break-all font-medium">
+                @ai_name/username/ai_type
+              </div>
+            </div>
+
+            <p id="configError" class="hidden text-xs text-rose-400 font-medium"></p>
+
+            <!-- Publish Button (appears prominently as user fills in) -->
+            <button id="publishBtn" class="glow-btn w-full py-3.5 rounded-2xl font-display font-bold text-base text-white flex items-center justify-center gap-2.5 mt-2 cursor-pointer">
+              <i data-lucide="rocket" class="w-5 h-5"></i>
+              <span>PUBLISH</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full border-t border-white/5 py-4 text-center text-xs text-slate-500">
+      <span>ITAHA AI BUILDER &bull; CREATED BY </span>
+      <a href="https://itaha.duckdns.org" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4">
+        TAHA MUJTABA
+      </a>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: FULL-PAGE GENERATED AI RUNTIME
+       ========================================================= -->
+  <div id="aiRuntimeShell" class="hidden relative z-20 min-h-screen flex flex-col bg-obsidian/95">
+    <!-- Top Header with Top-Left Back Button + WebLive URL -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+      <div class="w-full px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <!-- Top-Left Back Button -->
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <button id="runtimeBackBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-indigo-500/20 border border-white/10 hover:border-indigo-400/40 text-xs sm:text-sm font-semibold text-white transition shrink-0 cursor-pointer">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-indigo-300"></i>
+            <span>Back</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="runtimeIconBox" class="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center shrink-0">
+              <i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 id="runtimeAiName" class="font-display font-bold text-sm sm:text-base text-white truncate">My AI</h1>
+                <span id="runtimeBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                  ITAHA V1
+                </span>
+              </div>
+              <div id="runtimeCreator" class="text-[11px] text-slate-400 truncate">Created by Taha</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center/Right WebLive URL Pill & Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="copyLiveUrlBtn" title="Copy WebLive URL" class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-emerald-400/25 hover:border-emerald-400/60 text-xs font-mono text-emerald-300 transition cursor-pointer">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="runtimeLiveUrl">@ai/user/type</span>
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+
+          <button id="openSettingsBtn" title="API Settings" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile WebLive URL Strip -->
+      <div class="md:hidden px-3 pb-2 flex items-center justify-between">
+        <button id="copyLiveUrlBtnMobile" class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/90 border border-emerald-400/20 text-[11px] font-mono text-emerald-300">
+          <span class="flex items-center gap-1.5 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="runtimeLiveUrlMobile" class="truncate">@ai/user/type</span>
+          </span>
+          <i data-lucide="copy" class="w-3 h-3 text-slate-400 shrink-0 ml-2"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================
+         RUNTIME A: CHAT GENERATOR AI (ITAHA V1)
+         ===================================== -->
+    <div id="chatRuntime" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 min-h-0">
+      <div id="chatMessages" class="flex-1 overflow-y-auto space-y-4 pb-4 pr-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Chat Input Bar -->
+      <div class="pt-3 border-t border-white/10">
+        <form id="chatForm" class="glass rounded-2xl p-2 flex items-end gap-2 border border-white/10 focus-within:border-indigo-400/50 transition">
+          <textarea id="chatInput" rows="1" placeholder="Message your ITAHA V1 AI..."
+                    class="flex-1 bg-transparent px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none resize-none max-h-36"></textarea>
+          <button id="chatClearBtn" type="button" title="New Chat" class="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+          <button id="chatSendBtn" type="submit" class="glow-btn px-4 py-2.5 rounded-xl text-white font-semibold text-sm flex items-center gap-1.5 shrink-0 cursor-pointer">
+            <span>Send</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+        <div class="text-[11px] text-slate-500 text-center mt-2">
+          Powered by <span class="text-indigo-400">text.pollinations.ai</span> &bull; ITAHA V1 Engine
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================
+         RUNTIME B: IMAGE GENERATOR AI
+         ===================================== -->
+    <div id="imageRuntime" class="hidden flex-1 flex flex-col max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+      <div class="glass rounded-3xl p-5 sm:p-6 border border-white/10 mb-6">
+        <form id="imageForm" class="space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="sparkles" class="w-4 h-4 text-purple-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+              <input id="imagePromptInput" type="text" placeholder="Describe the image you want to create (e.g. Futuristic neon city in rain, 8k cinematic)..."
+                     class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition" />
+            </div>
+            <button id="imageGenerateBtn" type="submit" class="glow-btn px-6 py-3.5 rounded-2xl font-display font-bold text-sm text-white flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Generate Image</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-400 font-medium mr-1">Style:</span>
+              <button type="button" data-style="" class="img-style-chip px-3 py-1 rounded-full text-xs font-medium bg-purple-500/25 text-purple-200 border border-purple-400/40">Default</button>
+              <button type="button" data-style="photorealistic, 8k, ultra detailed, cinematic lighting" class="img-style-chip px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-300 border border-white/10 hover:border-purple-400/40">Photorealistic</button>
+              <button type="button" data-style="cyberpunk neon, futuristic, vibrant glow" class="img-style-chip px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-300 border border-white/10 hover:border-purple-400/40">Cyberpunk</button>
+              <button type="button" data-style="3d pixar render, octane render, soft lighting" class="img-style-chip px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-300 border border-white/10 hover:border-purple-400/40">3D Render</button>
+              <button type="button" data-style="anime illustration, studio ghibli style, vibrant" class="img-style-chip px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-slate-300 border border-white/10 hover:border-purple-400/40">Anime</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-medium">Ratio:</span>
+              <select id="imageRatioSelect" class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-purple-400">
+                <option value="1024x1024">1:1 Square</option>
+                <option value="1280x720">16:9 Landscape</option>
+                <option value="720x1280">9:16 Portrait</option>
+                <option value="1024x768">4:3 Classic</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Image Output Gallery -->
+      <div id="imageGallery" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Empty state populated in JS -->
+      </div>
+    </div>
+
+    <!-- =====================================
+         RUNTIME C: SEARCH ENGINE (WIKIPEDIA)
+         ===================================== -->
+    <div id="searchRuntime" class="hidden flex-1 flex flex-col max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/20 text-xs font-medium text-cyan-300 mb-3">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+          <span>Powered by Wikipedia Knowledge Graph</span>
+        </div>
+        <form id="searchForm" class="max-w-2xl mx-auto flex gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-cyan-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+            <input id="searchQueryInput" type="text" placeholder="Search anything on Wikipedia (e.g. Artificial Intelligence, Pakistan, Quantum Computing)..."
+                   class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition" />
+          </div>
+          <button id="searchSubmitBtn" type="submit" class="glow-btn px-6 py-3.5 rounded-2xl font-display font-bold text-sm text-white shrink-0 cursor-pointer">
+            Search
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+          <span class="text-xs text-slate-500">Try:</span>
+          <button type="button" class="search-suggestion px-2.5 py-1 rounded-full text-xs bg-white/5 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-200 border border-white/10 transition">Artificial Intelligence</button>
+          <button type="button" class="search-suggestion px-2.5 py-1 rounded-full text-xs bg-white/5 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-200 border border-white/10 transition">Space Exploration</button>
+          <button type="button" class="search-suggestion px-2.5 py-1 rounded-full text-xs bg-white/5 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-200 border border-white/10 transition">Quantum Computing</button>
+          <button type="button" class="search-suggestion px-2.5 py-1 rounded-full text-xs bg-white/5 hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-200 border border-white/10 transition">Lahore</button>
+        </div>
+      </div>
+
+      <div id="searchStatus" class="hidden text-xs text-slate-400 mb-4"></div>
+      <div id="searchResults" class="space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Wikipedia Reader Modal -->
+  <div id="wikiModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-white/10 shadow-2xl animate-in">
+      <div class="flex items-center justify-between p-5 border-b border-white/10">
+        <h3 id="wikiModalTitle" class="font-display font-bold text-lg text-white pr-4">Article Title</h3>
+        <button id="closeWikiModalBtn" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="wikiModalBody" class="p-5 overflow-y-auto text-sm text-slate-200 leading-relaxed space-y-4"></div>
+      <div class="p-4 border-t border-white/10 flex justify-end">
+        <a id="wikiModalLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition">
+          <span>Read Full Article on Wikipedia</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // STATE & STORAGE
+    // =========================================================
+    const AI_TYPES = {
+      chat: {
+        id: 'chat',
+        slug: 'chat-itaha-v1',
+        label: 'Chat Generator AI (ITAHA V1)',
+        badge: 'ITAHA V1',
+        icon: 'bot',
+        color: 'indigo'
+      },
+      image: {
+        id: 'image',
+        slug: 'image-generator',
+        label: 'Image Generator AI',
+        badge: 'IMAGE AI',
+        icon: 'sparkles',
+        color: 'purple'
+      },
+      search: {
+        id: 'search',
+        slug: 'wikipedia-search',
+        label: 'Search Engine (Wikipedia)',
+        badge: 'WIKIPEDIA',
+        icon: 'search',
+        color: 'cyan'
+      }
+    };
+
+    const state = {
+      selectedType: null,
+      activeAi: null,
+      publishedAis: [],
+      chatHistory: [],
+      generatedImages: [],
+      selectedImageStyle: '',
+      apiKey: ''
+    };
+
+    try {
+      const saved = localStorage.getItem('itaha_published_ais');
+      if (saved) state.publishedAis = JSON.parse(saved);
+      const savedKey = localStorage.getItem('itaha_pollinations_key');
+      if (savedKey) state.apiKey = savedKey;
+    } catch (e) {}
+
+    function savePublishedAis() {
+      try {
+        localStorage.setItem('itaha_published_ais', JSON.stringify(state.publishedAis.slice(0, 12)));
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // HELPERS
+    // =========================================================
+    function slugify(str, fallback) {
+      const clean = (str || '').trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9_-]/g, '');
+      return clean || fallback;
+    }
+
+    function buildLiveUrl(aiName, userName, typeId) {
+      const typeSlug = AI_TYPES[typeId] ? AI_TYPES[typeId].slug : 'ai';
+      const a = slugify(aiName, 'ai_name');
+      const u = slugify(userName, 'username');
+      return `@${a}/${u}/${typeSlug}`;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatMarkdownLite(text) {
+      let html = escapeHtml(text);
+      // Code blocks
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+      // Inline code
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Bold
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      // Line breaks
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied: ' + text); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================
+    // NAVIGATION BETWEEN BUILDER STEPS & RUNTIME
+    // =========================================================
+    const builderShell = document.getElementById('builderShell');
+    const aiRuntimeShell = document.getElementById('aiRuntimeShell');
+    const stepLanding = document.getElementById('stepLanding');
+    const stepChooseType = document.getElementById('stepChooseType');
+    const stepConfigure = document.getElementById('stepConfigure');
+
+    function showBuilderStep(stepName) {
+      aiRuntimeShell.classList.add('hidden');
+      builderShell.classList.remove('hidden');
+      stepLanding.classList.add('hidden');
+      stepChooseType.classList.add('hidden');
+      stepConfigure.classList.add('hidden');
+
+      if (stepName === 'landing') {
+        stepLanding.classList.remove('hidden');
+        renderPublishedHistory();
+      } else if (stepName === 'choose') {
+        stepChooseType.classList.remove('hidden');
+      } else if (stepName === 'configure') {
+        stepConfigure.classList.remove('hidden');
+        updateLiveUrlPreview();
+      }
+      lucide.createIcons();
+    }
+
+    function renderPublishedHistory() {
+      const section = document.getElementById('publishedHistorySection');
+      const grid = document.getElementById('publishedHistoryGrid');
+      if (!state.publishedAis.length) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      grid.innerHTML = state.publishedAis.map((ai, idx) => {
+        const meta = AI_TYPES[ai.type] || AI_TYPES.chat;
+        return `
+          <button data-launch-idx="${idx}" class="glass glass-hover rounded-2xl p-4 text-left border border-white/10 flex flex-col justify-between gap-3 cursor-pointer">
+            <div class="flex items-center justify-between w-full">
+              <span class="font-display font-bold text-sm text-white truncate">${escapeHtml(ai.aiName)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-${meta.color}-500/20 text-${meta.color}-300 border border-${meta.color}-400/30">${meta.badge}</span>
+            </div>
+            <div class="font-mono text-[11px] text-emerald-300 truncate">${escapeHtml(ai.liveUrl)}</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>by ${escapeHtml(ai.userName)}</span>
+              <span class="text-indigo-300 font-medium">Open &rarr;</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-launch-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.publishedAis[Number(btn.dataset.launchIdx)];
+          if (item) launchAiRuntime(item);
+        });
+      });
+    }
+
+    // =========================================================
+    // BUILDER FLOW EVENTS
+    // =========================================================
+    document.getElementById('brandHomeBtn').addEventListener('click', () => showBuilderStep('landing'));
+    document.getElementById('createYourOwnAiBtn').addEventListener('click', () => showBuilderStep('choose'));
+    document.getElementById('backToLandingBtn').addEventListener('click', () => showBuilderStep('landing'));
+    document.getElementById('backToChooseBtn').addEventListener('click', () => showBuilderStep('choose'));
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.publishedAis = [];
+      savePublishedAis();
+      renderPublishedHistory();
+    });
+
+    document.querySelectorAll('.ai-type-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const type = card.dataset.aiType;
+        state.selectedType = type;
+        const meta = AI_TYPES[type];
+        document.getElementById('configTypeLabel').textContent = meta.label;
+        document.getElementById('configTypeIcon').innerHTML = `<i data-lucide="${meta.icon}" class="w-5 h-5 text-${meta.color}-400"></i>`;
+        document.getElementById('configError').classList.add('hidden');
+        showBuilderStep('configure');
+        document.getElementById('userNameInput').focus();
+      });
+    });
+
+    const userNameInput = document.getElementById('userNameInput');
+    const aiNameInput = document.getElementById('aiNameInput');
+
+    function updateLiveUrlPreview() {
+      const url = buildLiveUrl(aiNameInput.value, userNameInput.value, state.selectedType || 'chat');
+      document.getElementById('liveUrlPreview').textContent = url;
+    }
+
+    userNameInput.addEventListener('input', updateLiveUrlPreview);
+    aiNameInput.addEventListener('input', updateLiveUrlPreview);
+
+    document.getElementById('publishBtn').addEventListener('click', () => {
+      const userName = userNameInput.value.trim();
+      const aiName = aiNameInput.value.trim();
+      const errEl = document.getElementById('configError');
+
+      if (!userName || !aiName) {
+        errEl.textContent = 'Please enter both your name and your AI name before publishing.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      const type = state.selectedType || 'chat';
+      const liveUrl = buildLiveUrl(aiName, userName, type);
+      const aiObj = {
+        id: Date.now().toString(),
+        type,
+        userName,
+        aiName,
+        liveUrl
+      };
+
+      state.publishedAis.unshift(aiObj);
+      savePublishedAis();
+
+      try {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+        }
+      } catch (e) {}
+
+      showToast('Published live at ' + liveUrl);
+      launchAiRuntime(aiObj);
+    });
+
+    // =========================================================
+    // FULL-PAGE AI RUNTIME
+    // =========================================================
+    function launchAiRuntime(aiObj) {
+      state.activeAi = aiObj;
+      const meta = AI_TYPES[aiObj.type] || AI_TYPES.chat;
+
+      builderShell.classList.add('hidden');
+      aiRuntimeShell.classList.remove('hidden');
+
+      document.getElementById('runtimeAiName').textContent = aiObj.aiName;
+      document.getElementById('runtimeCreator').textContent = `Created by ${aiObj.userName}`;
+      document.getElementById('runtimeBadge').textContent = meta.badge;
+      document.getElementById('runtimeLiveUrl').textContent = aiObj.liveUrl;
+      document.getElementById('runtimeLiveUrlMobile').textContent = aiObj.liveUrl;
+      document.getElementById('runtimeIconBox').innerHTML = `<i data-lucide="${meta.icon}" class="w-4 h-4 text-${meta.color}-400"></i>`;
+
+      document.getElementById('chatRuntime').classList.add('hidden');
+      document.getElementById('imageRuntime').classList.add('hidden');
+      document.getElementById('searchRuntime').classList.add('hidden');
+
+      if (aiObj.type === 'chat') {
+        document.getElementById('chatRuntime').classList.remove('hidden');
+        initChatRuntime(aiObj);
+      } else if (aiObj.type === 'image') {
+        document.getElementById('imageRuntime').classList.remove('hidden');
+        initImageRuntime(aiObj);
+      } else if (aiObj.type === 'search') {
+        document.getElementById('searchRuntime').classList.remove('hidden');
+        initSearchRuntime(aiObj);
+      }
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('runtimeBackBtn').addEventListener('click', () => {
+      showBuilderStep('landing');
+    });
+
+    document.getElementById('copyLiveUrlBtn').addEventListener('click', () => {
+      if (state.activeAi) copyText(state.activeAi.liveUrl);
+    });
+    document.getElementById('copyLiveUrlBtnMobile').addEventListener('click', () => {
+      if (state.activeAi) copyText(state.activeAi.liveUrl);
+    });
+
+    // =========================================================
+    // SETTINGS MODAL (API KEY)
+    // =========================================================
+    const settingsModal = document.getElementById('settingsModal');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      apiKeyInput.value = state.apiKey || '';
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    });
+    document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+      state.apiKey = apiKeyInput.value.trim();
+      try { localStorage.setItem('itaha_pollinations_key', state.apiKey); } catch (e) {}
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+      showToast('API settings saved');
+    });
+    document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+      state.apiKey = '';
+      apiKeyInput.value = '';
+      try { localStorage.removeItem('itaha_pollinations_key'); } catch (e) {}
+      showToast('API key cleared');
+    });
+
+    // =========================================================
+    // RUNTIME A: CHAT GENERATOR AI (ITAHA V1 - text.pollinations.ai)
+    // =========================================================
+    function initChatRuntime(aiObj) {
+      state.chatHistory = [
+        {
+          role: 'assistant',
+          content: `Hello! I'm **${aiObj.aiName}** (ITAHA V1), created by **${aiObj.userName}**. Ask me anything, write code, brainstorm ideas, or chat in any language!`
+        }
+      ];
+      renderChatMessages();
+    }
+
+    function renderChatMessages(isTyping = false) {
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = state.chatHistory.map(m => {
+        const isUser = m.role === 'user';
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'} animate-in">
+            <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              isUser
+                ? 'bg-indigo-600 text-white rounded-br-sm shadow-lg shadow-indigo-500/20'
+                : 'glass border border-white/10 text-slate-200 rounded-bl-sm chat-prose'
+            }">
+              ${isUser ? escapeHtml(m.content) : formatMarkdownLite(m.content)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (isTyping) {
+        container.innerHTML += `
+          <div class="flex justify-start">
+            <div class="glass border border-white/10 rounded-2xl rounded-bl-sm px-4 py-3">
+              <div class="dot-flashing"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        `;
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendChatMessage(promptText) {
+      state.chatHistory.push({ role: 'user', content: promptText });
+      renderChatMessages(true);
+
+      const sysPrompt = `You are ${state.activeAi.aiName}, an intelligent AI assistant built with ITAHA AI BUILDER (ITAHA V1) by ${state.activeAi.userName}. Be helpful, clear, and concise.`;
+
+      try {
+        let replyText = '';
+        if (state.apiKey) {
+          const res = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + state.apiKey
+            },
+            body: JSON.stringify({
+              model: 'openai',
+              messages: [
+                { role: 'system', content: sysPrompt },
+                ...state.chatHistory.slice(-8)
+              ]
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          replyText = data.choices?.[0]?.message?.content || '';
+        } else {
+          const url = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?system=${encodeURIComponent(sysPrompt)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          replyText = await res.text();
+        }
+
+        if (!replyText.trim()) throw new Error('Empty response');
+        state.chatHistory.push({ role: 'assistant', content: replyText.trim() });
+      } catch (err) {
+        state.chatHistory.push({
+          role: 'assistant',
+          content: `Could not reach **text.pollinations.ai** right now (${err.message}). If Pollinations requires an API key for your network, click the **Settings** icon in the top-right to add a Pollinations key, or try again.`
+        });
+      }
+      renderChatMessages(false);
+    }
+
+    const chatInput = document.getElementById('chatInput');
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = chatInput.value.trim();
+      if (!val) return;
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      sendChatMessage(val);
+    });
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+      }
+    });
+
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + 'px';
+    });
+
+    document.getElementById('chatClearBtn').addEventListener('click', () => {
+      if (state.activeAi) initChatRuntime(state.activeAi);
+    });
+
+    // =========================================================
+    // RUNTIME B: IMAGE GENERATOR AI (image.pollinations.ai)
+    // =========================================================
+    function initImageRuntime(aiObj) {
+      state.generatedImages = [];
+      renderImageGallery(aiObj);
+    }
+
+    function renderImageGallery(aiObj) {
+      const gallery = document.getElementById('imageGallery');
+      if (!state.generatedImages.length) {
+        gallery.innerHTML = `
+          <div class="col-span-full glass rounded-3xl p-10 text-center border border-white/5">
+            <div class="w-14 h-14 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="image-plus" class="w-7 h-7 text-purple-400"></i>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white mb-1">${escapeHtml(aiObj.aiName)} Image Studio</h3>
+            <p class="text-sm text-slate-400 max-w-md mx-auto">Enter a prompt above to generate artwork powered by <span class="text-purple-300">image.pollinations.ai</span>.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      gallery.innerHTML = state.generatedImages.map((img, i) => `
+        <div class="glass rounded-2xl overflow-hidden border border-white/10 flex flex-col animate-in">
+          <div class="relative bg-slate-950 aspect-square flex items-center justify-center overflow-hidden">
+            <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.prompt)}"
+                 class="w-full h-full object-cover transition duration-300"
+                 onerror="this.parentElement.innerHTML='<div class=\\'p-6 text-center text-xs text-rose-300\\'>Image failed to load from Pollinations. Try another prompt or add an API key in Settings.</div>'" />
+          </div>
+          <div class="p-4 flex items-center justify-between gap-2">
+            <p class="text-xs text-slate-300 line-clamp-2 flex-1">${escapeHtml(img.prompt)}</p>
+            <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener noreferrer" download="itaha-ai-${i}.png"
+               class="p-2 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-white/10 text-slate-300 hover:text-white transition shrink-0" title="Open / Download">
+              <i data-lucide="download" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('.img-style-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.img-style-chip').forEach(c => {
+          c.classList.remove('bg-purple-500/25', 'text-purple-200', 'border-purple-400/40');
+          c.classList.add('bg-white/5', 'text-slate-300', 'border-white/10');
+        });
+        chip.classList.remove('bg-white/5', 'text-slate-300', 'border-white/10');
+        chip.classList.add('bg-purple-500/25', 'text-purple-200', 'border-purple-400/40');
+        state.selectedImageStyle = chip.dataset.style;
+      });
+    });
+
+    document.getElementById('imageForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('imagePromptInput');
+      const rawPrompt = input.value.trim();
+      if (!rawPrompt) return;
+
+      const fullPrompt = state.selectedImageStyle ? `${rawPrompt}, ${state.selectedImageStyle}` : rawPrompt;
+      const [w, h] = document.getElementById('imageRatioSelect').value.split('x');
+      const seed = Math.floor(Math.random() * 1000000);
+
+      let url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+      if (state.apiKey) {
+        url = `https://gen.pollinations.ai/image/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&seed=${seed}&key=${encodeURIComponent(state.apiKey)}`;
+      }
+
+      state.generatedImages.unshift({ prompt: rawPrompt, url });
+      renderImageGallery(state.activeAi);
+      input.value = '';
+    });
+
+    // =========================================================
+    // RUNTIME C: SEARCH ENGINE (WIKIPEDIA API)
+    // =========================================================
+    function initSearchRuntime(aiObj) {
+      document.getElementById('searchStatus').classList.add('hidden');
+      document.getElementById('searchResults').innerHTML = `
+        <div class="glass rounded-3xl p-10 text-center border border-white/5">
+          <div class="w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/25 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="book-open" class="w-7 h-7 text-cyan-400"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white mb-1">${escapeHtml(aiObj.aiName)} Search Engine</h3>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">Search millions of articles directly from Wikipedia with instant summaries.</p>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function runWikiSearch(query) {
+      const statusEl = document.getElementById('searchStatus');
+      const resultsEl = document.getElementById('searchResults');
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = `Searching Wikipedia for "${query}"...`;
+      resultsEl.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">Loading results...</div>`;
+
+      try {
+        const endpoint = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=10&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&exsentences=3&piprop=thumbnail&pithumbsize=300`;
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+        pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+
+        if (!pages.length) {
+          statusEl.textContent = `No Wikipedia results found for "${query}".`;
+          resultsEl.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">Try a different search term.</div>`;
+          return;
+        }
+
+        statusEl.textContent = `Found ${pages.length} Wikipedia articles for "${query}"`;
+        resultsEl.innerHTML = pages.map((p, idx) => `
+          <article class="glass glass-hover rounded-2xl p-5 border border-white/10 flex flex-col sm:flex-row gap-4 animate-in">
+            ${p.thumbnail ? `<img src="${escapeHtml(p.thumbnail.source)}" alt="${escapeHtml(p.title)}" class="w-full sm:w-28 h-40 sm:h-28 object-cover rounded-xl shrink-0 bg-slate-900" />` : ''}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2 mb-1.5">
+                <h3 class="font-display font-bold text-lg text-cyan-300 hover:text-cyan-200">
+                  <a href="${escapeHtml(p.fullurl || 'https://en.wikipedia.org/?curid=' + p.pageid)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>
+                </h3>
+                <button data-wiki-read="${idx}" class="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/30 text-xs font-semibold text-cyan-200 shrink-0 transition cursor-pointer">
+                  Quick Read
+                </button>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-2">${escapeHtml(p.extract || 'No summary available.')}</p>
+              <a href="${escapeHtml(p.fullurl || 'https://en.wikipedia.org/?curid=' + p.pageid)}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-slate-500 hover:text-cyan-400 truncate block">
+                ${escapeHtml(p.fullurl || '')}
+              </a>
+            </div>
+          </article>
+        `).join('');
+
+        resultsEl.querySelectorAll('[data-wiki-read]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = pages[Number(btn.dataset.wikiRead)];
+            if (!p) return;
+            document.getElementById('wikiModalTitle').textContent = p.title;
+            document.getElementById('wikiModalBody').innerHTML = `
+              ${p.thumbnail ? `<img src="${escapeHtml(p.thumbnail.source)}" alt="${escapeHtml(p.title)}" class="w-full max-h-60 object-cover rounded-2xl mb-3" />` : ''}
+              <p>${escapeHtml(p.extract || 'No summary available.')}</p>
+            `;
+            document.getElementById('wikiModalLink').href = p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`;
+            document.getElementById('wikiModal').classList.remove('hidden');
+            document.getElementById('wikiModal').classList.add('flex');
+          });
+        });
+      } catch (err) {
+        statusEl.textContent = 'Search error: ' + err.message;
+        resultsEl.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-rose-300">Could not fetch Wikipedia results (${escapeHtml(err.message)}).</div>`;
+      }
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('searchQueryInput').value.trim();
+      if (q) runWikiSearch(q);
+    });
+
+    document.querySelectorAll('.search-suggestion').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = btn.textContent.trim();
+        document.getElementById('searchQueryInput').value = q;
+        runWikiSearch(q);
+      });
+    });
+
+    document.getElementById('closeWikiModalBtn').addEventListener('click', () => {
+      document.getElementById('wikiModal').classList.add('hidden');
+      document.getElementById('wikiModal').classList.remove('flex');
+    });
+
+    // Init on load
+    showBuilderStep('landing');
+  </script>
+</body>
+</html>
